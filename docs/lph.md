@@ -27,6 +27,15 @@ This proxy is **not** the normalized $\tilde h_v$ metric defined by Equations
 (3)–(6) of Barraza et al. (2025). The paper metric is specified separately
 below and is the value stored in `lph_score`.
 
+A third quantity, **local pluralistic homophily** $h_v$ on membership counts
+$m_v=|\mathcal{C}(v)|$ (Eq. 2 of the LPH paper), is stored in column `lph_hv`:
+
+$$h_v=\frac{\sum_{i\in N(v)}(m_v-\mu_q)(m_i-\mu_q)}{2M\sigma_q^2}$$
+
+with $\mu_q,\sigma_q^2$ the mean/variance of $m$ over nodes and $M=|V|$.
+This is the metric used by the 2026-12 LPH rating/insertion re-runs.
+It is **not** the boundary score $\tilde h_v$ in `lph_score`.
+
 ---
 
 ## Interpretation

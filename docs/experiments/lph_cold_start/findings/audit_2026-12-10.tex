@@ -1,0 +1,262 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{geometry}
+\geometry{margin=2.3cm}
+\setlist[itemize]{leftmargin=1.4em,itemsep=0.25em,topsep=0.4em}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=0.25em,topsep=0.4em}
+
+\title{Auditoría: consenso de comunidades y \(\tilde{h}_v\)}
+\author{Rama \texttt{feat/lph-guided-cold-start}. Cambios sin commitear.}
+\date{2026-12-10}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Alcance.}
+\texttt{docs/experiments/lph\_cold\_start/protocol.md},
+\texttt{htilde\_gustos.md},
+\texttt{consenso\_comunidades.md},
+\texttt{scripts/lph\_taste\_similarity.py},
+\texttt{lph\_community\_consensus.py},
+\texttt{lph\_profile\_prediction.py},
+sus tests y los JSON de \texttt{data/movielens/validation/}.
+
+\noindent\textbf{Método.} Revisión del código y de los documentos, más diagnósticos de pocos segundos con los artefactos guardados en power law, índices 10, 40, 68 y 90. No se volvió a inferir ninguna red, no se reentrenó nada y no se modificaron los scripts ni los resultados existentes. Los \texttt{.tex} y \texttt{.pdf} no se revisaron.
+
+\noindent\textbf{Hipótesis} (\texttt{consenso\_comunidades.md:9}):
+
+\begin{quote}
+Quien comparte comunidades con otras personas debería opinar parecido sobre un mismo producto. Si está en varias, cada comunidad aporta su propio consenso y ninguna se come a las demás por ser más grande. \(\tilde{h}\) no elige la predicción. Mide, después, si esa cercanía es más fuerte en quienes la métrica señala como alineados con sus comunidades que en quienes señala como borde.
+\end{quote}
+
+\section{Veredicto ejecutivo}
+
+Los experimentos no permiten afirmar ni descartar la hipótesis.
+
+\begin{itemize}
+  \item \textbf{El resultado a favor de \(\tilde{h}\) es una confusión.} El grupo con \(\tilde{h}\) alto se equivoca 0.023 menos, pero se equivoca menos con cualquier predictor, también con la media del ítem, que no usa comunidades. Si se mide cuánto ayudan las comunidades a cada usuario, el grupo alto sale peor en las cuatro redes revisadas ($-0.006$ a $-0.007$). Hallazgo C1.
+  \item \textbf{\(\tilde{h}\) no mide lo que la hipótesis le pide.} No mide cercanía al consenso de las comunidades propias. Mide si un usuario tiene el mismo \emph{número} de comunidades alineadas que sus vecinos. Hallazgo C2.
+  \item \textbf{La comparación de las comunidades contra la media del ítem no prueba la primera parte de la hipótesis.} Con unas 22 notas por comunidad, la media de comunidad puede perder solo por ruido de muestreo. Falta un nulo de grupos al azar del mismo tamaño. Hallazgo C3.
+  \item \textbf{«Aquí se cierra esta línea»} (\texttt{htilde\_gustos.md:45}) no está justificado. La predicción con pocas valoraciones tiene defectos de diseño que la hacen perder contra la media del ítem con o sin \(\tilde{h}\). Hallazgo C4.
+  \item \textbf{La evidencia entre redes y entre aristas está sobrestimada.} Se cuentan índices repetidos como réplicas y el bootstrap trata como independientes aristas que comparten usuario. Hallazgos I1 a I3.
+\end{itemize}
+
+Lo que sí se sostiene: no se usaron valoraciones de test en las redes, las comunidades ni las medias de entrenamiento; el bootstrap del experimento de consenso remuestrea usuarios; y los cortes de cuartil quedan fijos durante el remuestreo.
+
+\section{Hallazgos críticos}
+
+\subsection{C1. El contraste de \(\tilde{h}\) mide qué usuarios son más fáciles de predecir, no la cercanía al consenso}
+
+\noindent\textbf{Dónde.} \texttt{scripts/lph\_community\_consensus.py:119-142}, \texttt{consenso\_comunidades.md:22,34-37,44}.
+
+El contraste compara el MAE absoluto contra la predicción de comunidades entre el cuartil alto y el bajo de \(\tilde{h}\). Los dos grupos no son comparables:
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Característica (power law 68) & \(\tilde{h}\) alto & \(\tilde{h}\) bajo \\
+\midrule
+Valoraciones de train & 275 & 147 \\
+Número de comunidades & 3.22 & 1.69 \\
+Desviación típica de sus notas & 0.896 & 0.959 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El mismo contraste con la media del ítem, que no depende de las comunidades, da casi la misma ventaja. Lo que pide la hipótesis es la ganancia por usuario, \(g_u = \mathrm{MAE}_{\mathrm{item}} - \mathrm{MAE}_{\mathrm{comunidades}}\):
+
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Red & MAE comunidades, alto $-$ bajo & MAE ítem, alto $-$ bajo & \(g_u\), alto $-$ bajo \\
+\midrule
+10 & $+0.005$ & $-0.002$ & $-0.007$ \\
+40 & $+0.002$ & $-0.005$ & $-0.007$ \\
+68 & $-0.049$ & $-0.055$ & $-0.006$ \\
+90 & $+0.011$ & $+0.004$ & $-0.007$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+En las cuatro redes, las comunidades ayudan menos al grupo que \(\tilde{h}\) marca como alineado. Esta tabla es descriptiva: no tiene intervalos y no cubre las 100 redes.
+
+\noindent\textbf{Consecuencia.} Hay que retirar la lectura «el signo de \(\tilde{h}\) coincide con la intuición en el promedio» (\texttt{consenso\_comunidades.md:44}).
+
+\noindent\textbf{Corrección.} Contrastar \(g_u\) y no el MAE, con covariables de actividad, grado, número de comunidades y dispersión de notas. Es el experimento E1 de \texttt{lph\_consenso\_proximos\_experimentos.md}.
+
+\subsection{C2. \(\tilde{h}_v\) no operacionaliza «alineado con sus comunidades»}
+
+\noindent\textbf{Dónde.} \texttt{networks/communities/lph.py:150-165}.
+
+\(\tilde{h}_v = \lambda - \delta_v\), y \(\lambda\) es igual para todos los nodos de una red. Dentro de una red, ordenar por \(\tilde{h}\) es lo mismo que ordenar por \(-\delta_v\), con
+\[
+\delta_v = \frac{1}{d_v}\sum_{i\in N(v)} |s(v) - s(i)|,
+\]
+donde \(s(v)\) es el número de comunidades propias presentes entre los vecinos. De ahí salen dos consecuencias:
+
+\begin{itemize}
+  \item Un usuario con \(s = 1\) rodeado de vecinos con \(s = 1\) queda tan alineado como uno con \(s = 5\) entre vecinos con \(s = 5\). La métrica no mira qué comunidades son, ni cómo opinan.
+  \item Un usuario sin comunidades, rodeado de usuarios sin comunidades, tiene \(\delta = 0\) y el \(\tilde{h}\) máximo de la red. Por ejemplo, el usuario 1 de \texttt{communities\_powerlaw\_068.csv} tiene 0 comunidades y \(\tilde{h} = 1.56\).
+\end{itemize}
+
+El experimento de consenso excluye a los usuarios sin comunidad, así que la segunda consecuencia no lo afecta. La prueba entre aristas sí incluye esas aristas (\texttt{htilde\_gustos.md}, «aunque un extremo no tenga comunidad»).
+
+\noindent\textbf{Consecuencia.} Aunque C1 se corrija, un resultado nulo o negativo puede deberse a la métrica y no a la idea.
+
+\noindent\textbf{Corrección.} Comparar \(\tilde{h}\) con medidas que sí miren la pertenencia: \(s(v)/|C(v)|\), LPH Jaccard, grado, actividad y un orden al azar. Es el E4.
+
+\subsection{C3. Las comunidades se comparan contra la media del ítem, sin un nulo del mismo tamaño}
+
+\noindent\textbf{Dónde.} \texttt{scripts/lph\_community\_consensus.py:28-51,107-125}, \texttt{consenso\_comunidades.md:13-17,40-42}.
+
+Cada media de comunidad junta unas 22 notas, y la media del ítem usa a todos los que lo puntuaron. Una media de 22 notas tiene más varianza. El $+0.009$ de RMSE es compatible con dos explicaciones: que las comunidades no concentren opiniones parecidas, o que las concentren pero sean chicas.
+
+Además, las dos predicciones usan notas crudas. El acuerdo puede venir de que todos puntúan alto las películas populares, no de compartir comunidad.
+
+\noindent\textbf{Consecuencia.} «La opinión de las comunidades no mejora la media del producto» es correcto como hecho, pero no responde la primera parte de la hipótesis.
+
+\noindent\textbf{Corrección.} Usar el residuo sobre \(\mu + b_u + b_i\) y comparar contra grupos al azar del mismo tamaño y contra comunidades sobre una red recableada (E2), o usar el consenso como corrección encogida (E3).
+
+\subsection{C4. La predicción con pocas valoraciones tiene que perder por diseño}
+
+\noindent\textbf{Dónde.} \texttt{scripts/lph\_profile\_prediction.py:41-73,104-121}, \texttt{htilde\_gustos.md:33-47}.
+
+\begin{itemize}
+  \item \textbf{Vecinos casi arbitrarios.} Se eligen con coseno crudo sobre 5 ítems y al menos 2 en común. Con notas de 1 a 5, ese coseno vale casi 1 para casi todos los pares.
+  \item \textbf{Desempate sesgado.} \texttt{scored.sort(reverse=True)} ordena tuplas \texttt{(similitud, UserId)}, así que los empates se rompen a favor del \texttt{UserId} más alto.
+  \item \textbf{Medias sin encoger.} El perfil promedia entre 1 y 30 notas crudas. Con tan pocas notas, el RMSE de 1.098 contra 0.971 de la media del ítem es lo esperable por varianza.
+  \item \textbf{Falta el control que aísla \(\tilde{h}\).} No hay versión con los mismos vecinos sin filtrar por comunidad, ni con pesos al azar.
+\end{itemize}
+
+\noindent\textbf{Consecuencia.} El resultado no permite cerrar la línea.
+
+\noindent\textbf{Corrección.} Coseno centrado, desempate al azar con semilla, encogimiento hacia \(b_{ui}\) y los dos controles anteriores (E3).
+
+\section{Hallazgos importantes}
+
+\subsection{I1. Las 100 redes no son 100 réplicas}
+
+\noindent\textbf{Dónde.} \texttt{consenso\_comunidades.md:31-38,48}, \texttt{htilde\_gustos.md:14-21}, \texttt{docs/experiments/lph\_cold\_start/protocol.md:117-124}.
+
+Particiones o resultados distintos en los JSON guardados:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Experimento & Modelo & Índices & Distintos & Cumplen & Dist.\ cumplen \\
+\midrule
+\(\tilde{h}\) y gustos & Exponencial & 100 & 78 & 45 & 24 \\
+\(\tilde{h}\) y gustos & Power law & 100 & 87 & 71 & 65 \\
+\(\tilde{h}\) y gustos & Rayleigh & 100 & 100 & 27 & 27 \\
+Consenso & Power law & 100 & 87 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Por ejemplo, los índices 0 y 1 de exponencial dan exactamente el mismo resultado. Aun quitando los repetidos, todas las redes salen de los mismos datos y están correlacionadas entre sí. «X de 100» es un análisis de sensibilidad, no una replicación. El Spearman entre \(\alpha\) y la diferencia (0.29, $p = 0.003$, \texttt{htilde\_gustos.md:31}) también cuenta puntos repetidos y no independientes, así que ese $p$ no es válido.
+
+\noindent\textbf{Corrección.} Quitar las particiones repetidas, fijar una red principal por modelo antes de mirar y reportar las demás como sensibilidad.
+
+\subsection{I2. El bootstrap entre aristas trata como independientes aristas que comparten usuario}
+
+\noindent\textbf{Dónde.} \texttt{scripts/lph\_taste\_similarity.py:177-186,250-259}, \texttt{htilde\_gustos.md:11}.
+
+Cada usuario aparece en varias aristas, de modo que el remuestreo de aristas subestima la varianza y los intervalos salen demasiado estrechos. Esto afecta directamente el criterio «IC por encima de 0» y el conteo de redes que lo cumplen.
+
+\noindent\textbf{Corrección.} Bootstrap por usuario, o una permutación de \(\tilde{h}\) entre usuarios con la red y los gustos fijos (E5).
+
+\subsection{I3. Parte de la asociación entre \(\tilde{h}\) y gustos es actividad}
+
+\noindent\textbf{Dónde.} Prueba entre aristas, power law 68.
+
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.62\textwidth}r@{}}
+\toprule
+Medida & Valor \\
+\midrule
+Mediana de ítems compartidos, \(\tilde{h}\) parecido / distinto & 80 / 27 \\
+Spearman, distancia de \(\tilde{h}\) contra ítems compartidos & $-0.28$ \\
+Spearman, gusto contra ítems compartidos & 0.10 \\
+Spearman, distancia contra gusto & $-0.096$ \\
+Spearman parcial, controlando ítems compartidos & $-0.072$ \\
+Spearman dentro de cada cuartil de ítems compartidos & $-0.10$, $-0.10$, $-0.10$, $-0.03$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La señal baja, pero no desaparece. No hay pares con menos de 10 ítems en común, así que el coseno centrado no está dominado por pares con 2 ítems.
+
+\noindent\textbf{Corrección.} Reportar el Spearman parcial y estratificar por actividad (E5).
+
+\subsection{I4. Se fueron probando caminos sucesivos y queda poco espacio para la confirmación}
+
+\noindent\textbf{Dónde.} \texttt{docs/experiments/lph\_cold\_start/protocol.md:47-126}, \texttt{lph\_profile\_prediction.py:150-161}.
+
+La secuencia fue Jaccard (sin grupo de comparación), después Spearman post hoc, después \(\tilde{h}\) en el índice 68, luego 33 redes, luego 100, y por último la predicción. Para la predicción, las redes exponenciales y Rayleigh se eligieron porque ya habían cumplido en la prueba anterior. Cada paso está bien documentado, pero el conjunto es exploratorio. «Registrada antes de mirarla» vale para el paso de \(\tilde{h}\) en el índice 68, no para lo que vino después.
+
+\noindent\textbf{Corrección.} Etiquetar como exploratorio todo lo que siguió al índice 68 y pre-registrar E1, E2 y E4 con la red principal fija.
+
+\section{Hallazgos menores}
+
+\begin{itemize}
+  \item \textbf{M1. Número de aristas no dirigidas mal reportado.} \texttt{docs/experiments/lph\_cold\_start/protocol.md:25} dice «unas 900». En power law 68, la versión no dirigida tiene 1306 aristas de 1342 dirigidas. Las $\sim$900 son las aristas con comunidad en los dos extremos.
+  \item \textbf{M2. Código que no se ejecuta.} La resta de la nota propia (\texttt{lph\_community\_consensus.py:42-46,111-115}) nunca actúa: no hay pares usuario--ítem a la vez en train y test (0 duplicados). No afecta el resultado y puede inducir a error al leer.
+  \item \textbf{M3. Resultados no reproducibles desde el repo.} \texttt{lph\_taste\_grid33.json} y \texttt{lph\_taste\_grid100.json} no se generan con ningún script versionado. \texttt{lph\_quartile\_effect} (\texttt{lph\_taste\_similarity.py:169}) no tiene llamadas y \texttt{main} duplica esa lógica.
+  \item \textbf{M4. Cobertura.} Entran unos 266 de 671 usuarios, los que tienen alguna comunidad. Las conclusiones valen para ese subconjunto.
+  \item \textbf{M5. Grupos de cuartil desbalanceados por empates.} Por los empates de \(\tilde{h}\), el grupo bajo queda con $\sim$37\,\% y el alto con $\sim$31\,\%. Está declarado, pero conviene desempatar al azar o usar el rango continuo.
+  \item \textbf{M6. La red usa las valoraciones del propio usuario.} Las comunidades de \(u\) se infieren con sus valoraciones de train. Está declarado como limitación. Para cold start es el obstáculo principal (E6).
+  \item \textbf{M7. Fuga temporal leve.} Las notas de train de otros usuarios pueden ser posteriores a la valoración de test de \(u\), porque el split es por usuario. Afecta igual a las dos predicciones comparadas, así que no sesga la diferencia.
+  \item \textbf{M8. Tests.} \texttt{test\_lph\_community\_consensus.py} cubre \texttt{community\_mean}. No hay tests de \texttt{score\_network} (cortes, bootstrap, grupos) ni de \texttt{lph\_profile\_prediction.py}.
+\end{itemize}
+
+\section{Estado de cada afirmación}
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.48\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}@{}}
+\toprule
+Afirmación en los documentos & Estado \\
+\midrule
+La media de comunidades no gana a la media del ítem & Correcta como hecho. No prueba la primera parte de la hipótesis (C3). \\
+El grupo con \(\tilde{h}\) alto está más cerca del consenso, en el promedio & No sostenida. Es actividad y facilidad de predicción; corregido, el signo se invierte (C1). \\
+\(\tilde{h}\) no separa de forma fiable a quien representa el consenso & Correcta en la conclusión, por razones distintas a las del documento (C1, C2). \\
+Un \(\tilde{h}\) parecido coincide con gustos parecidos, 71 de 100 en power law & Sobrestimada: hay repetidos, IC estrechos y actividad (I1 a I3). Queda una asociación débil, $\sim{-}0.07$ parcial en el índice 68. \\
+La diferencia crece con \(\alpha\) ($p = 0.003$) & $p$ no válido por puntos repetidos y dependientes (I1). \\
+La predicción con \(\tilde{h}\) pierde y la línea se cierra & Resultado correcto, conclusión no justificada (C4). \\
+Ninguna valoración de test entra en redes, comunidades ni medias & Verificada en el código. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Próximos pasos}
+
+Los experimentos que corrigen estos hallazgos están en \texttt{docs/experiments/lph\_cold\_start/proximos\_experimentos.md}:
+
+\begin{itemize}
+  \item E1: ganancia por usuario con covariables, para C1.
+  \item E2: nulo de grupos al azar y de red recableada, para C3.
+  \item E3: consenso encogido, para C3 y C4.
+  \item E4: \(\tilde{h}\) contra otras medidas de alineación, para C2.
+  \item E5: permutación y control de actividad entre aristas, para I2 e I3.
+  \item E6: inferir la red dejando fuera al usuario, para M6.
+\end{itemize}
+
+El orden recomendado es E1 y E4 primero (minutos, con artefactos existentes), después E2, que decide si sigue la línea.
+
+Antes de usar los documentos actuales en el manuscrito, conviene:
+
+\begin{enumerate}
+  \item Retirar o reformular \texttt{consenso\_comunidades.md:44} y \texttt{htilde\_gustos.md:45} («Aquí se cierra esta línea»).
+  \item Corregir \texttt{docs/experiments/lph\_cold\_start/protocol.md:25}.
+  \item Reportar las redes distintas en lugar de los índices.
+  \item Regenerar los \texttt{.tex} y \texttt{.pdf}.
+\end{enumerate}
+
+\end{document}

@@ -1,8 +1,10 @@
 """
 Local Pluralistic Homophily (LPH) computation.
 
-Implements both the Jaccard-based LPH and the paper metric h̃v
-(Barraza et al. 2025).
+Implements:
+* Jaccard-based neighborhood overlap LPH
+* paper boundary metric h̃v = λ − δv (Barraza et al. 2025)
+* local pluralistic homophily h_v on membership counts m_v = |C(v)| (Eq. 2)
 """
 
 from __future__ import annotations
@@ -163,3 +165,47 @@ def compute_lph_paper(
 
     lph_scores = {node: lam - delta[node] for node in G.nodes()}
     return lph_scores, s, delta
+
+
+def compute_local_pluralistic_homophily_hv(
+    G: nx.Graph,
+    membership: dict[int, set[int]],
+) -> dict[int, float]:
+    """
+    Local pluralistic homophily h_v on membership counts (Eq. 2).
+
+        h_v = Σ_{i ∈ N(v)} (m_v − μ_q)(m_i − μ_q) / (2 M σ_q²)
+
+    where m_v = |C(v)|, μ_q and σ_q² are the mean and variance of m over
+    nodes, and M = |V|. This is *not* the boundary score h̃v from
+    :func:`compute_lph_paper`.
+
+    Isolated nodes and zero-variance membership counts yield h_v = 0.
+    """
+    nodes = list(G.nodes())
+    if not nodes:
+        return {}
+
+    m = {node: len(membership.get(node, set())) for node in nodes}
+    values = list(m.values())
+    M = len(nodes)
+    mu_q = sum(values) / M
+    var = sum((x - mu_q) ** 2 for x in values) / M
+    if var == 0.0:
+        return {node: 0.0 for node in nodes}
+
+    denom = 2.0 * M * var
+    hv: dict[int, float] = {}
+    for node in nodes:
+        neighbours = list(G.neighbors(node))
+        if not neighbours:
+            hv[node] = 0.0
+            continue
+        centered_v = m[node] - mu_q
+        hv[node] = sum(centered_v * (m[nb] - mu_q) for nb in neighbours) / denom
+    return hv
+
+
+def global_pluralistic_homophily_from_hv(hv: dict[int, float]) -> float:
+    """Network-level h as the sum of local h_v (global–local consistency)."""
+    return float(sum(hv.values()))

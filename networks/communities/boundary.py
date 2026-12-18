@@ -54,6 +54,7 @@ def save_community_results(
     s_values: dict[int, int] | None = None,
     delta_values: dict[int, float] | None = None,
     boundary_indicator: dict[int, int] | None = None,
+    lph_hv: dict[int, float] | None = None,
 ) -> Path:
     """
     Write community and LPH results to CSV.
@@ -67,6 +68,7 @@ def save_community_results(
     * ``s_v``                   — s(v) neighborhood alignment count (Eq. 3).
     * ``delta_v``               — δv local dissimilarity (Eq. 4).
     * ``lph_score``             — h̃v normalized boundary score (Eq. 6).
+    * ``lph_hv``                — local pluralistic homophily h_v on m_v (Eq. 2).
     * ``is_boundary``           — binary boundary indicator (1 = boundary-spanner).
 
     Args:
@@ -81,6 +83,7 @@ def save_community_results(
         s_values:           Dict of s(v) neighborhood alignment counts.
         delta_values:       Dict of δv local dissimilarity values.
         boundary_indicator: Dict of binary boundary flags.
+        lph_hv:             Dict of Eq. 2 h_v scores per node.
 
     Returns:
         Path of the written CSV file.
@@ -104,6 +107,9 @@ def save_community_results(
                     delta_values.get(uid) if delta_values is not None else float("nan")
                 ),
                 "lph_score": lph_paper.get(uid, 0.0),
+                "lph_hv": (
+                    lph_hv.get(uid, 0.0) if lph_hv is not None else float("nan")
+                ),
                 "is_boundary": (
                     boundary_indicator.get(uid)
                     if boundary_indicator is not None

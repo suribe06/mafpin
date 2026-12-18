@@ -2,8 +2,8 @@
 # =============================================================================
 # Route B — siguientes pasos (Ciao WP1–3 + Frente C densificación / gate)
 #
-# Plan: docs/experiments/findings/route_b/route_b_positives_and_refinement_plan.md
-# Comandos base: docs/experiments/findings/route_b/route_b_commands.md
+# Plan: docs/experiments/route_b/positives_and_refinement_plan.md
+# Comandos base: docs/experiments/route_b/commands.md
 #
 # Máquina de referencia (estimaciones): 16 cores, ~60 GB RAM, conda env `mafpin`,
 #   --n-jobs -1 --cpu-fraction 0.6  → ~9 workers NetInf/paralelismo de redes.
@@ -261,7 +261,7 @@ run_ciao_rb() {
   echo "  data/ciao/route_b/beyond_accuracy_results.csv"
   echo "  data/ciao/route_b/boundary_strata_*.csv"
   echo "  data/ciao/route_b/community_stability.csv"
-  echo "  Luego actualizar docs/experiments/findings/route_b/route_b_wp{1,2,3}_findings.md (sección Ciao)."
+  echo "  Luego actualizar docs/experiments/route_b/findings/route_b_wp{1,2,3}_findings.md (sección Ciao)."
 }
 
 run_frente_c() {

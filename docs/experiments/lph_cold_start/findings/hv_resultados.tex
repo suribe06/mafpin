@@ -1,0 +1,199 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{geometry}
+\usepackage{hyperref}
+\geometry{margin=2.0cm}
+\setlist[itemize]{leftmargin=1.4em,itemsep=0.25em,topsep=0.4em}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=0.25em,topsep=0.4em}
+
+\title{Re-corrida LPH con \(h_v\) (Eq.~2)}
+\author{Rama \texttt{feat/lph-guided-cold-start}}
+\date{2026-12-16}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Métrica.} \(h_v\) sobre \(m_v=|C(v)|\), columna \texttt{lph\_hv}
+(no sustituye \texttt{lph\_score}/\(\tilde{h}_v\)).
+
+\[
+h_v=\frac{\sum_{i\in N(v)}(m_v-\mu_q)(m_i-\mu_q)}{2M\sigma_q^2},
+\quad
+\mu_q,\sigma_q^2\text{ sobre nodos},\ M=|V|.
+\]
+
+\noindent\textbf{Datos.} \texttt{data/movielens/validation/lph\_hv/},
+\texttt{lph\_insertion/results/exp1\_exp2\_hv.csv}.
+
+\noindent\textbf{Comparación.} Hallazgos previos con \(\tilde{h}\):
+\texttt{htilde\_gustos.md}, \texttt{consenso\_resultados.md},
+\texttt{insertion\_exp1\_exp2\_resultados.md}.
+
+\section{Resumen}
+
+Cambiar de \(\tilde{h}_v\) (fronteras) a \(h_v\) (assortatividad local de membresías)
+\textbf{refuerza} la asociación cruda ``LPH parecida $\leftrightarrow$ gustos'' en power law,
+pero \textbf{no salva} la utilidad para predecir ratings ni para insertar usuarios fríos.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.2cm}p{5.5cm}p{5.5cm}@{}}
+\toprule
+Línea & Con \(\tilde{h}\) & Con \(h_v\) \\
+\midrule
+Gustos (grid) & PL 71/100 IC$>$0; diff$\approx$0.039 & \textbf{PL 100/100}; diff$\approx$0.069 \\
+E5 parcial & $\approx$0; IC cruza 0 & $-0.085$; IC aún cruza 0; Holm 0 \\
+E1 contraste & negativo / nulo & positivo en expo/Rayleigh; PL cruza 0 \\
+Consenso E2--E3 & sin apoyo & sin apoyo \\
+Perfil / pesos & peor que ítem & peor que ítem \\
+Inserción Exp1--2 & LPH-CS gana \(\tilde{h}\); pierde RMSE & \(h_v\) casi no discrimina; pierde RMSE \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Lectura corta.}
+\(h_v\) describe mejor la mezcla de conteos de comunidades que \(\tilde{h}\) en power law,
+pero no es un predictor de ratings ni una guía de inserción que bata priors simples.
+
+\section{Gustos entre aristas (taste / E5)}
+
+\subsection{Grid 100 redes}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Modelo & IC$>$0 (\(h_v\)) & Diff & Spearman & Antes (\(\tilde{h}\)) \\
+\midrule
+Exponencial & 57/100 & 0.023 & $-0.050$ & 45/100 / 0.022 \\
+\textbf{Power law} & \textbf{100/100} & \textbf{0.069} & \textbf{$-0.133$} & 71/100 / 0.039 \\
+Rayleigh & 18/100 & $-0.011$ & $+0.020$ & 27/100 / 0.014 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Red primaria (idx 68)}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrcl@{}}
+\toprule
+Modelo & Diff & IC 95\,\% & ¿Excluye 0? & Spearman \\
+\midrule
+Exponencial & $-0.023$ & $[-0.055,0.009]$ & no & $+0.043$ \\
+\textbf{Power law} & $\mathbf{+0.076}$ & $\mathbf{[+0.049,+0.106]}$ & \textbf{sí (a favor)} & $\mathbf{-0.136}$ \\
+Rayleigh & $-0.053$ & $[-0.084,-0.019]$ & sí, \textbf{en contra} & $+0.064$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{E5 (power law 68).}
+ Permutación del Spearman crudo $p\approx 0.003$;
+parcial $-0.085$ con IC nodo $[-0.189,0.041]$ (cruza 0).
+Holm: 0 redes distintas sobreviven.
+
+\section{Consenso y E2--E3}
+
+\begin{itemize}
+  \item Consenso grid: 0/100 redes con comunidad mejor que media de ítem.
+  \item ``lph\_closer'' (cuartil alto \(h_v\)): PL solo 1/100.
+  \item E2: gaps nulo A/B cruzan 0 o negativos.
+  \item E3: comunidad no bate baseline de forma limpia (en PL, comunidad$-$baseline IC$>$0).
+\end{itemize}
+
+\noindent\textbf{Veredicto:} sin cambio.
+
+\section{E1 / E4 --- ¿quién se beneficia?}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Modelo & Contraste & IC contraste & $\beta$ std & IC $\beta$ \\
+\midrule
+Exponencial & $+0.020$ & $[+0.002,+0.039]$ & $-0.016$ & $[-0.031,-0.001]$ \\
+Power law & $+0.020$ & $[-0.003,+0.045]$ & $-0.010$ & $[-0.028,+0.004]$ \\
+Rayleigh & $+0.041$ & $[+0.011,+0.073]$ & $-0.013$ & $[-0.032,+0.003]$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El signo del contraste se \textbf{invierte} respecto a \(\tilde{h}\).
+E4: Spearman de \(h_v\) con \(g_u\) cruza 0 en expo/PL; Rayleigh $[0.019,0.247]$.
+\(\Delta R^2\) no supera de forma clara al azar.
+
+\section{Predicción de perfil}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Modelo & Redes & Ítem & Comunidad & \(h_v\) & \(h_v\) gana ambas \\
+\midrule
+Exponencial & 57 & 0.971 & 1.098 & 1.097 & \textbf{0} \\
+Power law & 100 & 0.971 & 1.098 & 1.097 & \textbf{0} \\
+Rayleigh & 18 & 0.974 & 1.104 & 1.103 & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+E3 perfil: mejora \texttt{hv\_weighted} vs comunidad del orden \(10^{-5}\); IC cruza 0.
+
+\section{Inserción Exp~1--2}
+
+$n=671$. Seed$=$5.
+
+\subsection{Estructura}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Método & $|h_u-\mathrm{med}|$ & Jaccard \\
+\midrule
+none & $\approx 0$ & 0 \\
+random & 0.0080 & 0.605 \\
+community & \textbf{0.0004} & \textbf{0.947} \\
+lph\_cs & 0.0015 & 0.778 \\
+placebo & 0.0012 & 0.690 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Con \(h_v\), \texttt{community} queda tan cerca (o más) de la mediana que \texttt{lph\_cs}.
+
+\subsection{RMSE vecinos}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Método & RMSE & Frac.$<$ítem & vs ítem \\
+\midrule
+none / ítem & 0.980 & --- & 0 \\
+random & 1.126 & 0.077 & $+0.145$ \\
+community & 1.062 & 0.124 & $+0.081$ \\
+lph\_cs & 1.076 & 0.101 & $+0.096$ \\
+placebo & 1.075 & 0.103 & $+0.094$ \\
+baseline & 0.959 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\texttt{lph\_cs}$-$\texttt{community}$\approx +0.014$ (community mejor). Nadie bate ítem.
+
+\section{Recomendaciones}
+
+\begin{enumerate}
+  \item Tratar \(h_v\) como métrica descriptiva, no como score de cold-start con el predictor actual.
+  \item Si se documenta ``LPH $\leftrightarrow$ gustos'', citar power law + \(h_v\) con la salvedad parcial/Holm.
+  \item No lanzar Exp~3--5 de inserción: el cuello no era solo la fórmula.
+  \item Mantener \texttt{lph\_score} y \texttt{lph\_hv} separados en el glosario.
+\end{enumerate}
+
+\end{document}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Core experiment batch — any dataset (full ladder + Phase 2 final_eval).
-# Source: docs/core_experiment_commands.md
+# Source: docs/experiments/core_experiment/commands.md
 #
 # Usage:
 #   ./scripts/run_core_experiment.sh --dataset ciao

@@ -166,7 +166,7 @@ Implemented in-repo (requires **artifact rebuild** under the new default split):
 
 ## Key files reviewed
 
-**Docs:** `docs/experiments/core_experiment_*.md`, `cold_start_*.md`, `findings/**`, `route_b/*`, `ciao_trust_network_future_work.md`  
+**Docs:** `docs/experiments/<linea>/protocol.md` y `docs/experiments/<linea>/findings/`  
 
 **Code:** `recommender/data.py`, `config.py`, `recommender/enhanced/{model,search,social_search,social_regularization,network_eval}.py`, `recommender/experiment/{final_eval,network_selection,variants}.py`, `recommender/experiment/cold_start/*`, `recommender/experiment/route_b/*`, `pipeline/steps/cascade.py`, `scripts/route_b_m4c_mechanism.py`, related tests  
 
