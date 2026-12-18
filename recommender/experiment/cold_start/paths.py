@@ -84,8 +84,8 @@ def write_readme(paths: ColdStartPaths, *, mode: str, dataset: str) -> None:
 
 Mode: `{mode}`
 
-See `docs/experiments/cold_start_commands.md` and
-`docs/experiments/cold_start_experiment_proposal.md`.
+See `docs/experiments/cold_start/commands.md` and
+`docs/experiments/cold_start/protocol.md`.
 
 Primary tables:
 - `user_strata.csv`

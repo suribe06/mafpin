@@ -6,9 +6,9 @@ experiment docs; this page documents **flags and invocation**.
 
 | Experiment docs | Commands / findings |
 | --- | --- |
-| [core_experiment_plan.md](../experiments/core_experiment_plan.md) | [core_experiment_commands.md](../experiments/core_experiment_commands.md) |
-| [cold_start_experiment_proposal.md](../experiments/cold_start_experiment_proposal.md) | [cold_start_commands.md](../experiments/cold_start_commands.md) |
-| [route_b_protocol.md](../experiments/findings/route_b/route_b_protocol.md) | [route_b_commands.md](../experiments/findings/route_b/route_b_commands.md) |
+| [protocol.md](../experiments/core_experiment/protocol.md) | [commands.md](../experiments/core_experiment/commands.md) |
+| [protocol.md](../experiments/cold_start/protocol.md) | [commands.md](../experiments/cold_start/commands.md) |
+| [protocol.md](../experiments/route_b/protocol.md) | [commands.md](../experiments/route_b/commands.md) |
 
 ---
 
@@ -106,7 +106,7 @@ python -m recommender.experiment.cold_start \
 
 **Prerequisites:** core Phase 2 artefacts (`experiment_manifest.json`,
 `canonical_baseline.json`, and for `diagnostic` the NetInf feature dirs). See
-[cold_start_commands.md](../experiments/cold_start_commands.md).
+[commands.md](../experiments/cold_start/commands.md).
 
 Package README: [recommender/experiment/cold_start/README.md](../../recommender/experiment/cold_start/README.md).
 
@@ -134,7 +134,7 @@ python -m recommender.experiment.route_b.boundary_strata \
 | `--variants` | IDs… | `M1 M2 M3 M4c M4d` | Variants to analyse. |
 
 Requires predictions from pipeline `final_eval` with `--save-predictions`.
-Protocol: [route_b_protocol.md](../experiments/findings/route_b/route_b_protocol.md).
+Protocol: [protocol.md](../experiments/route_b/protocol.md).
 
 > **Note:** Older notes may say `python -m recommender.experiment.boundary_strata`.
 > The module path is `recommender.experiment.route_b.boundary_strata`.

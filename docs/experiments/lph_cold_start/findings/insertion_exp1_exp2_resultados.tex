@@ -1,0 +1,211 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{geometry}
+\usepackage{hyperref}
+\geometry{margin=2.0cm}
+\setlist[itemize]{leftmargin=1.4em,itemsep=0.25em,topsep=0.4em}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=0.25em,topsep=0.4em}
+
+\title{Inserción LPH-CS: resultados Exp~1 y Exp~2}
+\author{Rama \texttt{feat/lph-guided-cold-start}}
+\date{2026-12-15}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Protocolo.} \texttt{lph\_cold\_start/especificacion.md} (\S9--10, H1--H3).
+
+\noindent\textbf{Decisiones.} \texttt{lph\_cold\_start/decisions\_implementacion.md}.
+
+\noindent\textbf{Código.} \texttt{scripts/lph\_insertion/}, \texttt{scripts/run\_lph\_insertion.sh}.
+
+\noindent\textbf{Datos crudos.} \texttt{data/movielens/lph\_insertion/results/exp1\_exp2.csv}, \texttt{exp1\_exp2\_summary.json}.
+
+\noindent\textbf{No ejecutado.} Exp~3--5 (stubs).
+
+\section{Resumen}
+
+LPH-CS \textbf{sí} coloca al usuario nuevo donde la red espera estructuralmente (H1/H2). Eso \textbf{no} se traduce en mejores predicciones de ratings con el predictor congelado de vecinos (H3/H4 en este setup).
+
+\begin{enumerate}
+  \item \textbf{Exp~1 (estructura).} \texttt{lph\_cs} minimiza \(\lvert\tilde{h}_u - \mathrm{mediana}\rvert\) frente a random/community/placebo (seed 5 y 0). \texttt{community} maximiza el Jaccard de comunidades con vecinos, pero deja \(\tilde{h}\) lejos de la mediana.
+  \item \textbf{Exp~2 (gustos).} Todas las inserciones con vecinos \textbf{empeoran} el RMSE frente a media de ítem y frente a \(\mu+b_u+b_i\). Los IC bootstrap del delta RMSE (método $-$ ítem) quedan enteros por encima de 0.
+  \item \textbf{Disociación.} El método con mejor estructura (\texttt{lph\_cs}) no es el de mejor RMSE entre los que insertan aristas: con seed$=$5 gana \texttt{community}; con seed$=$0 \texttt{lph\_cs} y \texttt{community} no se distinguen. Solo $\sim$21\,\% de usuarios tienen el mismo ``mejor método'' en estructura y en RMSE.
+  \item \textbf{Placebo no es placebo estructural.} \texttt{placebo} no iguala a \texttt{lph\_cs} en \(\tilde{h}\) ni en Jaccard; H3 (LPH vs placebo \emph{con estructura equivalente}) \textbf{no se puede adjudicar} con este contraste.
+  \item \textbf{Cobertura.} Evaluate usó \textbf{661/671} usuarios. Faltan comunidades DEMON en 10 leave-outs (red sí existe). No cambia el signo de los contrastes.
+\end{enumerate}
+
+\section{Configuración}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Pieza & Valor \\
+\midrule
+Dataset & MovieLens pequeño, split temporal por usuario \\
+Leave-out & NetInf power law idx 68 ($\alpha\approx 3.78$); DEMON+LPH bajo \texttt{lph\_insertion/leave\_out/} \\
+Presupuesto & $B = 4$ (grado medio no dirigido) \\
+Semilla de ratings & 5 más antiguas de train; ablación 0 \\
+Holdout & resto train del usuario + su test (mediana $\sim$67 ítems con seed$=$5) \\
+Predictor & congelado: media de ítem, baseline $\mu+b_u+b_i$, media de vecinos (sin refit CMF) \\
+Métodos & \texttt{none}, \texttt{random}, \texttt{community}, \texttt{lph\_cs}, \texttt{placebo} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Exp~1 --- compatibilidad estructural}
+
+Medias por usuario ($n = 661$). Menor \texttt{htilde\_abs\_dev} $=$ más cerca de la mediana de la red. Mayor Jaccard $=$ vecinos más alineados en membresía comunitaria.
+
+\subsection{Seed $= 5$}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Método & $\lvert\tilde{h}-\mathrm{med}\rvert$ & Jaccard comunidades & Comunidades asig.\ (media) \\
+\midrule
+none & 1.880 & 0.000 & 0.00 \\
+random & 0.879 & 0.594 & 3.83 \\
+community & 1.763 & \textbf{0.948} & 1.25 \\
+\textbf{lph\_cs} & \textbf{0.125} & 0.456 & 3.81 \\
+placebo & 1.265 & 0.700 & 2.05 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Pareado vs random (Wilcoxon, \texttt{htilde\_abs\_dev}):
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Contraste & $\Delta$ media (método $-$ random) & Frac.\ mejor (menor) & $p$ \\
+\midrule
+lph\_cs & $\mathbf{-0.754}$ & 0.955 & $\sim 10^{-106}$ \\
+community & $+0.885$ & 0.098 & $\sim 10^{-101}$ \\
+placebo & $+0.386$ & 0.351 & $\sim 4\cdot 10^{-28}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\texttt{community} sí gana a random en Jaccard ($\Delta +0.35$, 91\,\% de usuarios). \texttt{lph\_cs} \textbf{pierde} Jaccard frente a random ($\Delta -0.14$).
+
+\subsection{Seed $= 0$}
+
+Mismo patrón, más extremo: \texttt{lph\_cs} \texttt{htilde\_abs\_dev} $= 0.024$ (99.7\,\% mejor que random); \texttt{community} Jaccard $= 0.988$.
+
+\noindent\textbf{H1:} apoyo (LPH-CS $\gg$ controles en la métrica LPH predefinida).\\
+\textbf{H2:} apoyo vs \texttt{community} en \(\tilde{h}\); \textbf{no} en Jaccard (\texttt{community} gana esa métrica por diseño).
+
+\section{Exp~2 --- información predictiva}
+
+RMSE medio del predictor de vecinos vs ítem / baseline (mismas filas holdout).
+
+\subsection{Seed $= 5$}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Método & RMSE vec. & Frac.$<$ítem & Frac.$<$base & $\Delta$ vs ítem [IC 95\,\%] & $\Delta$ vs random \\
+\midrule
+none ($=$ ítem) & 0.981 & --- & 0.425 & 0 & $-0.144$ \\
+random & 1.125 & 0.077 & 0.148 & $\mathbf{+0.144}$ $[+0.135,+0.155]$ & 0 \\
+community & 1.062 & 0.126 & 0.233 & $\mathbf{+0.081}$ $[+0.073,+0.089]$ & $-0.063$ $[-0.075,-0.051]$ \\
+lph\_cs & 1.087 & 0.100 & 0.175 & $\mathbf{+0.106}$ $[+0.098,+0.114]$ & $-0.038$ $[-0.050,-0.027]$ \\
+placebo & 1.078 & 0.106 & 0.189 & $\mathbf{+0.097}$ $[+0.088,+0.105]$ & $-0.048$ $[-0.059,-0.037]$ \\
+baseline $\mu+b_u+b_i$ & 0.959 & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item Todos los métodos con aristas son peores que la media de ítem (IC del delta enteramente $> 0$).
+  \item Entre métodos con aristas, el orden por RMSE es \texttt{community} $<$ \texttt{placebo} $\approx$ \texttt{lph\_cs} $<$ \texttt{random}.
+  \item \texttt{lph\_cs} $-$ \texttt{community} $= \mathbf{+0.025}$ (solo 38\,\% de usuarios mejor con LPH; Wilcoxon $p \sim 10^{-10}$ a favor de \texttt{community}).
+  \item Correlación entre ajuste \(\tilde{h}\) de \texttt{lph\_cs} y ganancia vs ítem $\approx 0.00$.
+\end{itemize}
+
+\subsection{Seed $= 0$}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Método & RMSE vecinos & Frac.$<$ítem & $\Delta$ vs random \\
+\midrule
+none & 0.984 & --- & $-0.144$ \\
+random & 1.128 & 0.086 & 0 \\
+community & 1.105 & 0.057 & $-0.024$ \\
+\textbf{lph\_cs} & \textbf{1.096} & 0.092 & $-0.032$ \\
+placebo & 1.099 & 0.077 & $-0.029$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Sin semilla, \texttt{lph\_cs} y \texttt{community} no se distinguen ($\Delta -0.009$, $p = 0.17$). Las 5 ratings de semilla ayudan más a \texttt{community} (mejora $\sim 0.042$) que a \texttt{lph\_cs} ($\sim 0.008$).
+
+\noindent\textbf{H3:} no adjudicable (placebo $\neq$ estructura de LPH) y, en el contraste crudo disponible, \textbf{sin apoyo} (LPH no bate placebo ni \texttt{community} en RMSE).\\
+\textbf{Utilidad práctica en este predictor:} sin apoyo --- \texttt{none}/ítem y el baseline ganan.
+
+\section{Limitaciones que importan para decidir}
+
+\begin{enumerate}
+  \item \textbf{Predictor $\neq$ MAFPIN completo.} Solo media de vecinos congelada. Un CMF social podría usar las aristas distinto; este resultado no cierra H4 del factorial $2\times 2$.
+  \item \textbf{Placebo inválido para H3.} Hay que rediseñar el placebo para igualar \(\tilde{h}\) (o el score de selección) permutando etiquetas \emph{después} de fijar el multiconjunto estructural.
+  \item \textbf{10 usuarios incompletos} (12, 105, 135, 221, 251, 300, 527, 632, 659, 666): tienen NetInf, falta DEMON. \texttt{./scripts/run\_lph\_insertion.sh prepare} retoma solo comunidades; luego re-evaluate.
+  \item \textbf{Una sola red} (power law 68). Sin sensibilidad a modelo/$\alpha$.
+  \item Consistente con findings de consenso (\texttt{consenso\_resultados.md}): estructura comunitaria / \(\tilde{h}\) $\neq$ señal de gustos bajo agregaciones simples.
+\end{enumerate}
+
+\section{Qué hacer a continuación (recomendado)}
+
+Orden práctico, de barato a caro:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}cp{6.2cm}p{6.2cm}@{}}
+\toprule
+Pri. & Acción & Por qué \\
+\midrule
+1 & Terminar prepare de los 10 users + re-correr \texttt{evaluate} & Cerrar $n=671$; barato (solo DEMON). \\
+2 & \textbf{No} lanzar Exp~3--5 todavía & Las aristas no aportan con el predictor actual. \\
+3 & Rediseñar placebo estructural (match \(\tilde{h}\)/score) y re-medir H3 & Sin eso H3 queda abierta por diseño. \\
+4 & Decidir predictor Exp~2: (a) vecinos+baseline / disociación, o (b) proxy MAFPIN & El mensaje útil hoy es la disociación. \\
+5 & Ablaciones por holdout/cola solo si se insiste en utilidad & En cuartiles el signo vs ítem no cambia. \\
+6 & Documentar H1/H2 estructurales; hipótesis débil en el paper & Encaja con auditoría y E1--E5. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Lectura corta para el paper / tesis}
+
+\begin{quote}
+Sabemos insertar un usuario nuevo para que su \(\tilde{h}\) encaje en la red leave-out mejor que random, community-only o un placebo ingenuo. Esa posición no mejora (y suele empeorar) un predictor por media de vecinos frente a prior de ítem. La hipótesis fuerte ``LPH $\to$ mejores recomendaciones vía aristas'' no tiene apoyo en Exp~1--2 con el setup congelado; la hipótesis débil de compatibilidad estructural sí.
+\end{quote}
+
+\section{Artefactos}
+
+\begin{verbatim}
+data/movielens/lph_insertion/leave_out/user_XXXX/
+data/movielens/lph_insertion/results/exp1_exp2.csv
+data/movielens/lph_insertion/results/exp1_exp2_summary.json
+data/movielens/lph_insertion/manifest.json
+\end{verbatim}
+
+Comandos:
+\begin{verbatim}
+./scripts/run_lph_insertion.sh status
+./scripts/run_lph_insertion.sh prepare --workers 4
+./scripts/run_lph_insertion.sh evaluate --also-zero-seed
+\end{verbatim}
+
+\end{document}

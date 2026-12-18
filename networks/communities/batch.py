@@ -18,6 +18,7 @@ from networks.communities.detection import (
 )
 from networks.communities.lph import (
     compute_local_pluralistic_homophily,
+    compute_local_pluralistic_homophily_hv,
     compute_lph_paper,
 )
 from networks.communities.boundary import (
@@ -92,6 +93,7 @@ def calculate_communities_for_network(
     membership = compute_node_community_membership(user_ids, communities)
     lph = compute_local_pluralistic_homophily(G, membership)
     lph_scores, s_values, delta_values = compute_lph_paper(G, membership)
+    lph_hv = compute_local_pluralistic_homophily_hv(G, membership)
     boundary_indicator = compute_boundary_indicator(
         lph_scores, percentile=boundary_percentile
     )
@@ -107,6 +109,7 @@ def calculate_communities_for_network(
         s_values=s_values,
         delta_values=delta_values,
         boundary_indicator=boundary_indicator,
+        lph_hv=lph_hv,
     )
     return True
 

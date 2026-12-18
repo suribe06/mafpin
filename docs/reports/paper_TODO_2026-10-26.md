@@ -174,7 +174,7 @@ pre-registro de Route B comprometía reportar todos los resultados.
   como posibles:
   - timestamps de Ciao con granularidad diaria (muchos empates dentro de una
     cascada), que degradan la inferencia de NetInf
-    (`docs/experiments/ciao_trust_network_future_work.md:39`);
+    (`docs/experiments/ciao_trust/protocol.md:39`);
   - la red NetInf de Ciao casi no coincide con su trust declarado (~1.5% de
     aristas; medido en una red k=2 anterior, exponential α83, no en la red
     congelada actual).

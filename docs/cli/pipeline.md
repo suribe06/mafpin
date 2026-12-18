@@ -176,7 +176,7 @@ See also [social_regularization.md](../social_regularization.md) and the standal
 Variant IDs: `M1`, `M2`, `M3`, `M4a`, `M4b`, `M4c`, `M4d`, `M4c_robustness`, `M2_trust`, `M3_trust`, `M3_soft`.
 
 Mapping of variants → CLI flags for recommend/hypertune is in
-[core_experiment_commands.md](../experiments/core_experiment_commands.md).
+[commands.md](../experiments/core_experiment/commands.md).
 Batch automation: [experiments.md](experiments.md#run_core_experimentsh).
 
 ---

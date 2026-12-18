@@ -20,9 +20,9 @@ resultados se incorporan en C3, I2, I6 e I12. Todo lo pendiente quedó en
 
 ## Veredicto ejecutivo
 
-La decisión de **continuar el siguiente experimento con MovieLens densificado, preferentemente `k=4`, está razonablemente fundamentada como decisión operativa**: el gate pre-registrado de cobertura pasa en MovieLens (`75.0%` con `k=4`) y la estabilidad local también pasa (`ρ≈0.863`, Jaccard B10≈`0.554`). Ciao no cruza el umbral de cobertura ni replica el patrón beyond-accuracy de MovieLens. La evidencia está en `data/route_b_dense_gate_summary_20261008_132748.csv` y `docs/experiments/findings/route_b/route_b_next_steps_findings.md:20-29,90-116`.
+La decisión de **continuar el siguiente experimento con MovieLens densificado, preferentemente `k=4`, está razonablemente fundamentada como decisión operativa**: el gate pre-registrado de cobertura pasa en MovieLens (`75.0%` con `k=4`) y la estabilidad local también pasa (`ρ≈0.863`, Jaccard B10≈`0.554`). Ciao no cruza el umbral de cobertura ni replica el patrón beyond-accuracy de MovieLens. La evidencia está en `data/route_b_dense_gate_summary_20261008_132748.csv` y `docs/experiments/route_b/findings/route_b_next_steps_findings.md:20-29,90-116`.
 
-La decisión **no está fundamentada si se formula como “MovieLens densificado ya mejora el recomendador”**. Solo se midió si el grafo denso produce comunidades suficientemente cubiertas y estables. No se ejecutaron el retuning, la nueva selección de red ni WP1/WP2 densos que el propio plan exige después de pasar el gate (`route_b_positives_and_refinement_plan.md:119-128`; `route_b_next_steps_findings.md:120-129`; `run_route_b_next_steps.sh:312-335`).
+La decisión **no está fundamentada si se formula como “MovieLens densificado ya mejora el recomendador”**. Solo se midió si el grafo denso produce comunidades suficientemente cubiertas y estables. No se ejecutaron el retuning, la nueva selección de red ni WP1/WP2 densos que el propio plan exige después de pasar el gate (`docs/experiments/route_b/positives_and_refinement_plan.md:119-128`; `route_b_next_steps_findings.md:120-129`; `run_route_b_next_steps.sh:312-335`).
 
 Sobre Ciao, la decisión está **mejor fundamentada de lo que parecía, pero por otra razón**. Bajo el protocolo per-user, M4c y M4d mejoran el RMSE global frente a M3 y M1, y lo hacen en **5 de 5 semillas** (≈−0.003, sd≈0.001). Pero el bootstrap pareado por usuario muestra que **ninguna diferencia se distingue de cero** (todos los CI 95% cruzan 0). Es decir, el efecto es estable frente a la inicialización pero muy pequeño frente a la heterogeneidad entre usuarios. Ciao no es un fracaso de implementación: es un **nulo** para la fusión LPH/BA y un efecto social **no generalizable entre usuarios** en accuracy (`core_experiment_ciao_findings.md:28-44,90-116`; `route_b_next_steps_findings.md:40-69`).
 
@@ -217,7 +217,7 @@ reconstrucción.
 
 **Qué encontré.**
 
-- El plan dice explícitamente que, tras pasar el gate, los HP y \(\alpha\) de `k=2` no aplican y hay que ejecutar la escalera corta M2/M3/M4c (`route_b_positives_and_refinement_plan.md:119-128`).
+- El plan dice explícitamente que, tras pasar el gate, los HP y \(\alpha\) de `k=2` no aplican y hay que ejecutar la escalera corta M2/M3/M4c (`docs/experiments/route_b/positives_and_refinement_plan.md:119-128`).
 - El gate reutiliza la red M3 seleccionada en `k=2`, incluyendo la misma familia e índice \(\alpha\), y solo calcula cobertura (`run_route_b_next_steps.sh:103-139`).
 - `RUN_RETUNE` estuvo fuera de la corrida y queda manual (`route_b_next_steps_findings.md:10-12,120-129`; `run_route_b_next_steps.sh:312-335`).
 - No existen en la evidencia revisada los outputs planeados `route_b_gate_findings.md` y `route_b_dense_wp1_wp2_findings.md`.
@@ -338,7 +338,7 @@ Además, si existe al menos un `lph_score` negativo, `_boundary_intensity` ignor
 
 **Qué encontré.**
 
-- El plan denso exige `num_communities >= 2` (`route_b_positives_and_refinement_plan.md:110-128`).
+- El plan denso exige `num_communities >= 2` (`docs/experiments/route_b/positives_and_refinement_plan.md:110-128`).
 - `assign_lph_strata` considera elegible `n_communities > 0`, incluyendo usuarios con una sola comunidad (`boundary_strata.py:20-52`).
 - El gate llama `n_b25_eligible` al total con ≥2 comunidades y verifica solo que sea ≥30 (`run_route_b_next_steps.sh:120-136`). Sin embargo, para garantizar B25≥30 harían falta aproximadamente 120 elegibles, no 30.
 
@@ -352,7 +352,7 @@ Además, si existe al menos un `lph_score` negativo, `_boundary_intensity` ignor
 
 - La corrida fresca de Ciao incluye M1/M3/M4c/M4d; M2/M4a/M4b son filas stale (`core_experiment_ciao_findings.md:10-14`; `route_b_next_steps_findings.md:31-36`).
 - El bootstrap BA quedó vacío porque las comparaciones pre-registradas exigen M2 (`route_b_next_steps_findings.md:40-50`).
-- El script evita correctamente `--all-variants`, pero `route_b_commands.md:60-69` aún lo prescribe para Ciao; la ejecución real está en `run_route_b_next_steps.sh:225-250`.
+- El script evita correctamente `--all-variants`, pero `docs/experiments/route_b/commands.md:60-69` aún lo prescribe para Ciao; la ejecución real está en `run_route_b_next_steps.sh:225-250`.
 
 **Por qué importa.** El patrón puntual CCE/cobertura de Ciao es evidencia negativa útil, pero no es una réplica completa de B1 ni una prueba estadística equivalente a MovieLens.
 
@@ -377,8 +377,8 @@ En Ciao, CCE@10 tampoco separa ningún par (todos los CI cruzan 0, n=464).
 
 - Enhanced usa por defecto tres splits en la campaña (`tuning.py:90-110`).
 - Social Optuna usa un único split random warm (`social_search.py:60-110,180-220`).
-- Ambos hacen Stage A en la red índice 0, aunque el plan prefería varios cuantiles de \(\alpha\) (`tuning.py:70-88,160-188`; `core_experiment_plan.md:80-105`).
-- El core final tiene una sola semilla/partición; la multi-semilla pre-registrada no se ejecutó para RMSE (`route_b_preregistration.md:20-27`; `route_b_positives_and_refinement_plan.md:80-90`).
+- Ambos hacen Stage A en la red índice 0, aunque el plan prefería varios cuantiles de \(\alpha\) (`tuning.py:70-88,160-188`; `docs/experiments/core_experiment/protocol.md:80-105`).
+- El core final tiene una sola semilla/partición; la multi-semilla pre-registrada no se ejecutó para RMSE (`docs/experiments/route_b/preregistration.md:20-27`; `docs/experiments/route_b/positives_and_refinement_plan.md:80-90`).
 
 **Por qué importa.** Los efectos principales de Ciao son ~0.3–0.4% y las diferencias M4a/M4c/M4d en MovieLens son del orden de 0.0005–0.001 RMSE. Sin distribución entre semillas, no se puede distinguir señal estable de variación de inicialización/selección.
 
@@ -390,7 +390,7 @@ En Ciao, CCE@10 tampoco separa ningún par (todos los CI cruzan 0, n=464).
 
 - `evaluate_ranking` considera relevante todo ítem de test si no se pasa umbral (`recommender/data.py:326-420`), y `final_eval` no pasa umbral (`final_eval.py:213-219`).
 - Ciao tiene NDCG@10≈0.001–0.004 (`core_experiment_ciao_findings.md:120-128`).
-- La ILD primaria de contenido pre-registrada no está implementada; se usa `ild_latent`, que depende del propio modelo y no es comparable entre variantes (`route_b_protocol.md:60-69`; `route_b_commands.md:70-76`; `beyond_accuracy.py:70-93`).
+- La ILD primaria de contenido pre-registrada no está implementada; se usa `ild_latent`, que depende del propio modelo y no es comparable entre variantes (`docs/experiments/route_b/protocol.md:60-69`; `docs/experiments/route_b/commands.md:70-76`; `beyond_accuracy.py:70-93`).
 
 **Por qué importa.** El nulo de Ciao puede reflejar el protocolo de ranking, no ausencia de utilidad. Y una ILD construida con factores distintos por modelo no permite afirmar que una lista es más diversa que otra.
 
@@ -474,7 +474,7 @@ CLI/tuning usan `0.001` (`pipeline/_cli.py:130-135`; `tuning.py:90-105`), mientr
 
 ### M4. El paralelismo documentado y el script difieren
 
-`core_experiment_commands.md:31-39` muestra `--n-jobs 1`; `run_core_experiment.sh:170-180` usa el valor del batch, por defecto `-1`. No cambia el modelo si el determinismo se mantiene, pero debe registrarse para reproducibilidad y estabilidad del entorno.
+`docs/experiments/core_experiment/commands.md:31-39` muestra `--n-jobs 1`; `run_core_experiment.sh:170-180` usa el valor del batch, por defecto `-1`. No cambia el modelo si el determinismo se mantiene, pero debe registrarse para reproducibilidad y estabilidad del entorno.
 
 ## Ciao vs. MovieLens: lectura correcta
 

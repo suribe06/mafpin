@@ -11,6 +11,7 @@ from networks.communities.detection import (
 from networks.communities.lph import (
     _jaccard,
     compute_local_pluralistic_homophily,
+    compute_local_pluralistic_homophily_hv,
     _compute_neighborhood_alignment,
     _compute_network_homophily,
     compute_lph_paper,
@@ -29,6 +30,7 @@ __all__ = [
     "compute_node_community_membership",
     "_jaccard",
     "compute_local_pluralistic_homophily",
+    "compute_local_pluralistic_homophily_hv",
     "_compute_neighborhood_alignment",
     "_compute_network_homophily",
     "compute_lph_paper",

@@ -8,7 +8,9 @@ import networkx as nx
 
 from networks.communities.lph import (
     _compute_network_homophily,
+    compute_local_pluralistic_homophily_hv,
     compute_lph_paper,
+    global_pluralistic_homophily_from_hv,
 )
 
 
@@ -52,6 +54,34 @@ class LocalPluralisticHomophilyTests(unittest.TestCase):
             sum(h_tilde.values()),
             _compute_network_homophily(graph, s),
         )
+
+
+class LocalMembershipHomophilyTests(unittest.TestCase):
+    def test_constant_membership_yields_zero(self) -> None:
+        graph = nx.Graph([(0, 1), (1, 2)])
+        membership = {0: {0}, 1: {0}, 2: {0}}
+        hv = compute_local_pluralistic_homophily_hv(graph, membership)
+        self.assertTrue(all(score == 0.0 for score in hv.values()))
+
+    def test_isolated_node_is_zero(self) -> None:
+        graph = nx.Graph()
+        graph.add_nodes_from([0, 1, 2])
+        graph.add_edge(0, 1)
+        membership = {0: {0, 1}, 1: {0}, 2: {0, 1, 2}}
+        hv = compute_local_pluralistic_homophily_hv(graph, membership)
+        self.assertEqual(hv[2], 0.0)
+
+    def test_sum_equals_global_helper(self) -> None:
+        graph = nx.Graph([(0, 1), (0, 2), (1, 3), (2, 3)])
+        membership = {
+            0: {0, 1},
+            1: {0},
+            2: {1},
+            3: {0, 1, 2},
+        }
+        hv = compute_local_pluralistic_homophily_hv(graph, membership)
+        self.assertAlmostEqual(sum(hv.values()), global_pluralistic_homophily_from_hv(hv))
+        self.assertTrue(any(score != 0.0 for score in hv.values()))
 
 
 if __name__ == "__main__":

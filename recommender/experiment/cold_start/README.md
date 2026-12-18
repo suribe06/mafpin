@@ -10,6 +10,6 @@ python -m recommender.experiment.cold_start --dataset movielens --mode controlle
 python -m recommender.experiment.cold_start --dataset ciao --mode zero_shot_trust
 ```
 
-Full command reference: `docs/experiments/cold_start_commands.md`.
+Full command reference: `docs/experiments/cold_start/commands.md`.
 
-Method proposal: `docs/experiments/cold_start_experiment_proposal.md`.
+Method proposal: `docs/experiments/cold_start/protocol.md`.
